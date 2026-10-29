@@ -749,29 +749,3 @@ Record size: **84 bytes**. Count: **28 records**.
 | 83 | 1 | Name-edited flag |
 
 Stadium names use a separate 35 x 61-byte UTF-8 table, followed by 35 individual name-edited flags. They are not serialized as 35 interleaved name/flag records.
-
-## CSV representation
-
-Each data CSV contains fields from its corresponding file or structure. There are no generated record IDs, source offsets, joined team names, role labels, table links or duplicate display-value columns. Stored IDs remain present where the structure contains them; for example, an editable formation has a stored `team_id` field, while a player record has no stored player ID or team ID.
-
-Record indices are implicit in row order, beginning with zero after the header. Player fields use their stored numeric codes. The conversion from a height or age code to its displayed value is given in the complete player-record table. Strategy and position names are defined in the code tables above.
-
-Arrays are semicolon-separated decimal values. Unknown fields retain their stored values. Nested structures use companion CSVs:
-
-| Companion table | Row order |
-| --- | --- |
-| Uniform strips | Four strip rows for each parent bundle, in variant order 0-3 |
-| Logo settings | Four setting rows for each parent bundle, in variant order 0-3 |
-| Formation configurations | Three configuration rows for each formation, in order 0-2 |
-
-Nested structures are omitted from the parent summary columns when they have their own companion table. Special 248-byte bundles also expose their four stored strip arrays in the parent CSV because they contain no other fields.
-
-Offsets, checksums, value-frequency summaries and comparison results are tool metadata, stored as JSON rather than additional data CSV columns. Exact decoded table snapshots are kept as binary files for verification.
-
-## References
-
-- PES 5 PC executable accessors and initialization routines, represented by `PES5.c` and `PES5.h`.
-- Unofficial PES 5 Editor source: `OptionFile.java`, `Stats.java`, `Stat.java`, `Player.java`, `Clubs.java`, `Kits.java`, `FormPanel.java`, `TeamSetPanel.java`, `StrategyPanel.java`, `PitchPanel.java`, `AttDefPanel.java`, `PositionList.java`, `Stadia.java` and `Leagues.java`.
-- PES AFS Editor chunk parser, `pes_chunk.py`.
-- The PC database resource payloads and English game-text tables, including edit-menu labels and growth-type strings.
-- Player getters at `0x8F0E80`-`0x8F1760`, name commit at `0x93C2C0`, appearance unpack/pack at `0x955AE0`/`0x954E60`, appearance rendering at `0x9306E0`, basic-settings unpack/pack at `0x957490`/`0x957540`, and growth classification at `0x957450`.
