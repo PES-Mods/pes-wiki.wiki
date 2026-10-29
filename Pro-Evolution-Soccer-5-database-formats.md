@@ -1,5 +1,3 @@
-# Pro Evolution Soccer 5 database formats
-
 This page describes the PC database resources in `0_text.afs` and the raw PC option file, `KONAMI-WIN32PES5OPT`.
 
 All integer fields are little-endian. Child indices, record indices and roster slots are zero-based. Offsets in structure tables are relative to the start of the structure. Option-file offsets refer to the fully decoded file. Runtime addresses refer to the 32-bit PC executable with an image base of `0x400000`.
