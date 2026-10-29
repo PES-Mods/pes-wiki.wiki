@@ -6,7 +6,7 @@ All integer fields are little-endian. Child indices, record indices and roster s
 
 ## Database organization
 
-A database resource is a PES chunk directory containing separately compressed tables. The tables contain different parts of the database, rather than alternative versions of the same data.
+The six resources in the table below are PES chunk directories containing separately compressed tables. The tables contain different parts of the database, rather than alternative versions of the same data.
 
 | AFS index | Resource | Children | Contents |
 | ---: | --- | ---: | --- |
@@ -91,12 +91,71 @@ Club names are not stored in this resource. Default names come from executable/l
 | 2 | 9,280 | Club/other roster player IDs, u16 | 667,458 |
 | 3 | 1,702 | National roster shirt numbers, u8 | 657,712 |
 | 4 | 4,640 | Club/other roster shirt numbers, u8 | 659,414 |
-| 5 | 64 | Unknown auxiliary table | - |
-| 6 | 19,580 | Unknown auxiliary table | - |
+| 5 | 64 | 32 x u16 candidate player IDs; purpose unresolved | - |
+| 6 | 19,580 | 4,895 x packed four-byte Master League economy entries | - |
 
 The option file reserves 5,000 main player records and 184 created-player records. Main player IDs select main records directly. Created-player IDs start at `0x8000` and select record `player_id - 0x8000` in the created-player table.
 
 National roster storage has 1,702 slots, equivalent to 74 groups of 23. This capacity is not itself a list of playable teams: roster handling includes special groups and shorter squads. Club/other roster storage has 145 groups of 32 slots. Shirt-number tables run in parallel with the roster-ID tables.
+
+### Child 5: candidate player-ID list
+
+Size: **64 bytes**. Interpreted as 32 little-endian u16 slots, it contains these ten nonzero values in order:
+
+`1022, 4531, 1352, 1023, 631, 599, 185, 321, 2929, 2739`
+
+The ten nonzero entries resolve as follows. Names and memberships come from the supplied game data; club aliases are preserved as written.
+
+| Slot | Player ID | Game name | Nationality | Position | Club / national squad |
+| ---: | ---: | --- | --- | --- | --- |
+| 0 | 1022 | Pinilla (alternate: Pirida) | Chile | CF | Esportiva; Chile |
+| 1 | 4531 | Legus | France | AM | WE United |
+| 2 | 1352 | Solqueras | Brazil | AM | Classic Brazil |
+| 3 | 1023 | Salas | Chile | CF | Chile |
+| 4 | 631 | Ibrahimovic | Sweden | CF | Juventus; Sweden |
+| 5 | 599 | Casillas | Spain | GK | R. Madrid; Spain |
+| 6 | 185 | Barthez | France | GK | Bouches du Rhone; France |
+| 7 | 321 | Montella | Italy | CF | A.S. Roma; Italy |
+| 8 | 2929 | Belaid | France | AM | Inter |
+| 9 | 2739 | Schulz | Germany | WB | Weser |
+
+Pinilla has no stored player name in child 0. Its name is resolved from the license-name resource at `0_text.afs`, index 25, whose two name variants are Pinilla and Pirida. The other nine names are stored directly in their player records. Legus is a WE United roster entry; Solqueras is a Classic Brazil roster entry. This mixed membership does not establish a purpose for the list.
+
+The remaining 22 words are zero. All ten nonzero values select valid records in child 0. This supports a player-ID interpretation, but the list's purpose and whether the zeros are unused slots or trailing padding remain unresolved.
+
+No child-5 destination registration was identified among all 46 direct calls to the database loader's destination setter in the supplied PC executable. The ordinary initialization paths register children 0-4; Master League additionally registers child 6 under its mode condition. The shared callback at `0x8EF260` inflates a child only when its destination is registered, then frees the resource. No semantic child-5 reader was identified in these paths.
+
+The name/membership lookup above is documentation derived from other tables. The CSV presents the 32 words as `player_id_candidate`, preserving every zero. That column name explicitly marks the interpretation as provisional; it does not establish a team, position, animation or other role for the list.
+
+### Child 6: Master League player economy defaults
+
+Size: **19,580 bytes**, consisting of **4,895 little-endian u32 entries**. Entry 0 belongs to player ID 1; entry 4,894 belongs to player ID 4,895. The player ID is implicit in the position and is not stored inside an entry.
+
+`entry_offset = 4 * (player_id - 1)`
+
+Master League initialization at `0xA01090` registers child 6 in loader slot 6 when selector `0x9E4940` returns 2. Its destination is the work bank returned by `0xA295F0`, plus 400,264 bytes. In the supplied executable the bank is at `0x39A0358`, so the loaded prefix begins at `0x3A01EE0`. These are runtime bank offsets/addresses, rather than offsets in the ordinary PC option file.
+
+The accessor at `0xA05550` returns `bank + 400260 + 4 * player_id`, which independently confirms the one-based player mapping. The runtime accessor admits IDs through 5,000, including ID 0, while this resource supplies only the ID 1-4,895 prefix. It does not contain a record for player ID 0 or the option file's additional player slots.
+
+Each entry is packed as follows. Bit 0 is the least significant bit of byte 0.
+
+| Byte offset | First bit | Bit count | Meaning | Possible stored values | Observed defaults |
+| ---: | ---: | ---: | --- | --- | --- |
+| 0 | 0 | 7 | Base valuation coefficient | 0-127 capacity | Every value from 12 through 49 |
+| 0 | 7 | 2 | Transfer-negotiation category | 0-3 | All four codes |
+| 1 | 1 | 1 | Valuation adjustment is positive | 0 subtract; 1 add | 0 |
+| 1 | 2 | 11 | Valuation adjustment magnitude | 0-2047 capacity | 0 |
+| 2 | 5 | 11 | Unknown/reserved | 0-2047 capacity; meaning unresolved | 0 |
+
+The base coefficient and category are copied into a two-byte-per-player runtime cache by `0xA013F0`. The supplied decompilation folds this helper into `0xA01780`; the executable contains a tail jump from `0xA01780` to the actual helper entry. Getters `0xA01450` and `0xA01470` read the cached coefficient and category.
+
+The coefficient contributes to the valuation calculation at `0xA05830`, alongside age, growth curve, player class and performance-related data. Other routines derive monetary/point values from that result. It is a coefficient, not a stored final transfer fee or salary amount.
+
+The category is used by negotiation routines `0xA085A0` and `0xA094D0`, and by candidate selection at `0xA25B90`. The negotiation calculation can select state-dependent multipliers such as 0.5, 1.0 and 2.0. The four codes' exact in-game descriptions have not been established; they should not be labelled as a simple ascending difficulty scale.
+
+`0xA01B00` compares an ability-based valuation of default player data with the current option/player data. It writes the correction's direction to bit 9 and its magnitude to bits 10-20. `0xA05830` applies that signed correction to the calculated value. Thus option-file ability changes can affect this Master League state without child 6 being a direct table in the ordinary option file. Bits 21-31 are preserved and remain unresolved.
+
+The CSV contains only the five packed fields above. Its row order supplies the player mapping; no generated player-ID, source-offset, raw-word or joined-name columns are added.
 
 ### Player record
 
@@ -113,6 +172,8 @@ Record size: **124 bytes**. Child 0 has 4,896 records. The same layout is used b
 | 88 | 36 | Packed demographics, face, hair, physique, equipment and context/preview shirt number |
 
 A blank stored name or name-on-strip does **not** imply an unused player. The game can obtain names and commentary IDs from its separate license-data table. The CSV preserves the stored string and does not substitute a name from another table.
+
+The license-name resource is `0_text.afs`, index 25 (`0x10019`), and is loaded directly as raw data. Its header is the eight-byte signature `WEPLDATA`, a little-endian u16 entry count at +8 and an unresolved u16 at +10 (zero in the supplied resource). The u16 player-ID list begins at +12. The 128-byte entries begin at `12 + 2 * count`. The supplied file has 207 entries and is 26,922 bytes.
 
 The license table contains two 46-byte name slots, two 16-byte strip-name slots and two u16 commentary IDs per 128-byte entry. Its ID list selects the entry. Getter context and the byte at +51 select the slot:
 
