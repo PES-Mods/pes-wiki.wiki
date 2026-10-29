@@ -1,3 +1,5 @@
+# Pro Evolution Soccer 5 database formats
+
 This page describes the PC database resources in `0_text.afs` and the raw PC option file, `KONAMI-WIN32PES5OPT`.
 
 All integer fields are little-endian. Child indices, record indices and roster slots are zero-based. Offsets in structure tables are relative to the start of the structure. Option-file offsets refer to the fully decoded file. Runtime addresses refer to the 32-bit PC executable with an image base of `0x400000`.
@@ -23,10 +25,10 @@ The option file stores editable database state, settings, graphics and additiona
 
 | Data | Ordinary team range | Record selection |
 | --- | --- | --- |
-| National uniform bundle | 0â€“63 | `national_base + 352 * team_id` |
-| Club identity record | 64â€“201 | `club_base + 140 * (team_id - 64)` |
-| Club uniform bundle | 64â€“201 | `club_kit_base + 544 * (team_id - 64)` |
-| Editable formation | 0â€“201 | `formation_base + 628 * team_id` |
+| National uniform bundle | 0-63 | `national_base + 352 * team_id` |
+| Club identity record | 64-201 | `club_base + 140 * (team_id - 64)` |
+| Club uniform bundle | 64-201 | `club_kit_base + 544 * (team_id - 64)` |
+| Editable formation | 0-201 | `formation_base + 628 * team_id` |
 
 Team IDs 242 and 243 use separate Master League objects. Uniform data for teams 219 and 220 uses two special 248-byte bundles. These exceptions do not change the ordinary table layouts. Roster indices, editor list indices and game team IDs are not interchangeable.
 
@@ -63,12 +65,12 @@ A child offset of zero means that the slot is absent. A present compressed child
 
 | Child | Size | Layout | Purpose |
 | ---: | ---: | --- | --- |
-| 0 | 976 | 244 Ã— 4 bytes | Default team background colors |
-| 1 | 244 | 244 Ã— u8 | Two packed palette indices per team |
-| 2 | 244 | 244 Ã— u8 | Default stadium IDs |
-| 3 | 976 | 244 Ã— u32 | Indices into a background/property lookup |
-| 4 | 952 | 238 Ã— 4 bytes | Team property values; encoding unresolved |
-| 5 | 244 | 244 Ã— u8 | Team property values; purpose unresolved |
+| 0 | 976 | 244 x 4 bytes | Default team background colors |
+| 1 | 244 | 244 x u8 | Two packed palette indices per team |
+| 2 | 244 | 244 x u8 | Default stadium IDs |
+| 3 | 976 | 244 x u32 | Indices into a background/property lookup |
+| 4 | 952 | 238 x 4 bytes | Team property values; encoding unresolved |
+| 5 | 244 | 244 x u8 | Team property values; purpose unresolved |
 
 Child 0 supplies the initial values of club background colors at offsets 124 and 128. The first three bytes are R, G and B; the fourth byte is preserved.
 
@@ -78,7 +80,7 @@ Child 1 corresponds to club offset 132. The low and high nibbles are independent
 
 The RGB colors associated with those IDs are unresolved. Child 2 corresponds to club offset 133. Child 4 contains only 238 serialized entries; it must not be extended to 244 entries solely to match the other tables.
 
-Child 5 contains the following values in the PC defaults: `0â€“10, 13, 14, 16, 17, 18`. This is an observed set, not an established allowed-value range.
+Child 5 contains the following values in the PC defaults: `0-10, 13, 14, 16, 17, 18`. This is an observed set, not an established allowed-value range.
 
 Club names are not stored in this resource. Default names come from executable/localized name tables; editable club names are stored in option-file club records.
 
@@ -86,13 +88,13 @@ Club names are not stored in this resource. Default names come from executable/l
 
 | Child | Size | Layout | Option-file offset |
 | ---: | ---: | --- | ---: |
-| 0 | 607,104 | 4,896 Ã— 124-byte player records | 36,872 |
+| 0 | 607,104 | 4,896 x 124-byte player records | 36,872 |
 | 1 | 3,404 | National roster player IDs, u16 | 664,054 |
 | 2 | 9,280 | Club/other roster player IDs, u16 | 667,458 |
 | 3 | 1,702 | National roster shirt numbers, u8 | 657,712 |
 | 4 | 4,640 | Club/other roster shirt numbers, u8 | 659,414 |
-| 5 | 64 | Unknown auxiliary table | â€” |
-| 6 | 19,580 | Unknown auxiliary table | â€” |
+| 5 | 64 | Unknown auxiliary table | - |
+| 6 | 19,580 | Unknown auxiliary table | - |
 
 The option file reserves 5,000 main player records and 184 created-player records. Main player IDs select main records directly. Created-player IDs start at `0x8000` and select record `player_id - 0x8000` in the created-player table.
 
@@ -107,10 +109,10 @@ Record size: **124 bytes**. Child 0 has 4,896 records. The same layout is used b
 | 0 | 32 | Null-terminated UTF-16LE player name; up to 15 characters plus terminator |
 | 32 | 16 | Null-terminated name on strip; up to 15 bytes plus terminator; ASCII in the default table |
 | 48 | 2 | Commentary-name ID, little-endian u16; `0xFFFF` requests the default |
-| 50 | 1 | Name edit flags in bits 0–2; bits 3–7 unresolved |
+| 50 | 1 | Name edit flags in bits 0-2; bits 3-7 unresolved |
 | 51 | 1 | License-name variant selector; observed codes 0, 1 and 2 |
 | 52 | 36 | Packed abilities, positions, motions, celebrations, growth curve and flags |
-| 88 | 36 | Packed demographics, face, hair, physique and equipment |
+| 88 | 36 | Packed demographics, face, hair, physique, equipment and context/preview shirt number |
 
 A blank stored name or name-on-strip does **not** imply an unused player. The game can obtain names and commentary IDs from its separate license-data table. The CSV preserves the stored string and does not substitute a name from another table.
 
@@ -126,186 +128,188 @@ The precise meaning of selector codes 0 and 2 beyond this shared branch behavior
 
 Packed values can span several bytes. In the tables below, **Byte offset** is relative to the start of the 124-byte record, **First bit** is the starting bit within that byte, and **Bit count** is the number of consecutive bits occupied by the value. Bit 0 is the least significant bit. A value continues into the next byte after bit 7.
 
-For example, nationality starts at byte 110, bit 2, and occupies nine bits: bits 2–7 of byte 110 and bits 0–2 of byte 111. The record contains values rather than field identifiers. The meaning column uses the game’s menu wording where applicable and descriptive labels for other confirmed uses. Unknown ranges remain explicitly labelled Unknown. These labels are not symbols recovered from the executable.
+For example, nationality starts at byte 110, bit 2, and occupies nine bits: bits 2-7 of byte 110 and bits 0-2 of byte 111. The record contains values rather than field identifiers. The meaning column uses the game's menu wording where applicable and descriptive labels for other confirmed uses. Unknown ranges remain explicitly labelled Unknown. These labels are not symbols recovered from the executable.
 
 Game appearance routines work from **record +52**: their dword 9 is full-record offset 88, and dword 17 is offset 120.
 
 ### Complete player record layout
 
-| Byte offset | First bit | Bit count | Meaning | Interpretation |
-| ---: | ---: | ---: | --- | --- |
-| 0 | 0 | 256 | Player name | 32-byte UTF-16LE string; blank requests fallback |
-| 32 | 0 | 128 | Name on strip | 16-byte string; blank requests fallback |
-| 48 | 0 | 16 | Commentary name id | 65535 = default/license-data fallback |
-| 50 | 0 | 1 | Name edited | 0 default; 1 edited |
-| 50 | 1 | 1 | Shirt name edited | 0 default; 1 edited |
-| 50 | 2 | 1 | Commentary name edited | 0 default; 1 edited |
-| 50 | 3 | 5 | Unknown | Purpose unresolved |
-| 51 | 0 | 8 | License-name variant selector | Context-dependent branch on value 1 |
-| 52 | 0 | 1 | Foot | 0 = right foot; 1 = left foot |
-| 52 | 1 | 4 | Free kick style | Displayed value = code + 1 |
-| 52 | 5 | 3 | Penalty kick style | Displayed value = code + 1 |
-| 53 | 0 | 2 | Dribble style | Displayed value = code + 1 |
-| 53 | 2 | 2 | Drop kick style | Displayed value = code + 1 |
-| 53 | 4 | 4 | Registered position | Stored value |
-| 54 | 0 | 7 | Attack | Stored value |
-| 54 | 7 | 7 | Defence | Stored value |
-| 55 | 6 | 1 | GK position eligibility | Stored value |
-| 55 | 7 | 1 | CWP position eligibility | Stored value |
-| 56 | 0 | 7 | Balance | Stored value |
-| 56 | 7 | 7 | Stamina | Stored value |
-| 57 | 6 | 7 | Top speed | Stored value |
-| 58 | 5 | 7 | Acceleration | Stored value |
-| 59 | 4 | 1 | CBT position eligibility | Stored value |
-| 59 | 5 | 1 | SB position eligibility | Stored value |
-| 59 | 6 | 1 | DM position eligibility | Stored value |
-| 59 | 7 | 1 | WB position eligibility | Stored value |
-| 60 | 0 | 7 | Response | Stored value |
-| 60 | 7 | 7 | Agility | Stored value |
-| 61 | 6 | 7 | Dribble accuracy | Stored value |
-| 62 | 5 | 7 | Dribble speed | Stored value |
-| 63 | 4 | 1 | CM position eligibility | Stored value |
-| 63 | 5 | 1 | SM position eligibility | Stored value |
-| 63 | 6 | 1 | AM position eligibility | Stored value |
-| 63 | 7 | 1 | WG position eligibility | Stored value |
-| 64 | 0 | 7 | Short pass accuracy | Stored value |
-| 64 | 7 | 7 | Short pass speed | Stored value |
-| 65 | 6 | 7 | Long pass accuracy | Stored value |
-| 66 | 5 | 7 | Long pass speed | Stored value |
-| 67 | 4 | 1 | SS position eligibility | Stored value |
-| 67 | 5 | 1 | CF position eligibility | Stored value |
-| 67 | 6 | 2 | Favoured side | 0 right; 1 left; 2 both; 3 unresolved |
-| 68 | 0 | 7 | Shot accuracy | Stored value |
-| 68 | 7 | 7 | Shot power | Stored value |
-| 69 | 6 | 7 | Shot technique | Stored value |
-| 70 | 5 | 7 | Free kick accuracy | Stored value |
-| 71 | 4 | 1 | Dribbling special ability | Stored value |
-| 71 | 5 | 1 | Tactical dribble special ability | Stored value |
-| 71 | 6 | 1 | Positioning special ability | Stored value |
-| 71 | 7 | 1 | Reaction special ability | Stored value |
-| 72 | 0 | 7 | Curling | Stored value |
-| 72 | 7 | 7 | Header | Stored value |
-| 73 | 6 | 7 | Jump | Stored value |
-| 74 | 5 | 7 | Unknown | Purpose unresolved; observed codes 1–7 |
-| 75 | 4 | 1 | Playmaking special ability | Stored value |
-| 75 | 5 | 1 | Passing special ability | Stored value |
-| 75 | 6 | 1 | Scoring special ability | Stored value |
-| 75 | 7 | 1 | 1-1 Scoring special ability | Stored value |
-| 76 | 0 | 7 | Technique | Stored value |
-| 76 | 7 | 7 | Aggression | Stored value |
-| 77 | 6 | 7 | Mentality | Stored value |
-| 78 | 5 | 7 | Goal keeping skills | Stored value |
-| 79 | 4 | 1 | Post player special ability | Stored value |
-| 79 | 5 | 1 | Lines special ability | Stored value |
-| 79 | 6 | 1 | Middle shooting special ability | Stored value |
-| 79 | 7 | 1 | Side special ability | Stored value |
-| 80 | 0 | 7 | Team work ability | Stored value |
-| 80 | 7 | 3 | Consistency | Displayed value = code + 1 |
-| 81 | 2 | 3 | Condition/fitness | Displayed value = code + 1 |
-| 81 | 5 | 3 | Weak foot accuracy | Displayed value = code + 1 |
-| 82 | 0 | 3 | Weak foot frequency | Displayed value = code + 1 |
-| 82 | 3 | 2 | Injury tolerance | 0 = C; 1 = B; 2 = A |
-| 82 | 5 | 1 | Centre special ability | Stored value |
-| 82 | 6 | 1 | Penalties special ability | Stored value |
-| 82 | 7 | 1 | 1-Touch pass special ability | Stored value |
-| 83 | 0 | 1 | Outside special ability | Stored value |
-| 83 | 1 | 1 | Marking special ability | Stored value |
-| 83 | 2 | 1 | Sliding special ability | Stored value |
-| 83 | 3 | 1 | Covering special ability | Stored value |
-| 83 | 4 | 1 | D-Line special ability | Stored value |
-| 83 | 5 | 1 | Penalty stopper special ability | Stored value |
-| 83 | 6 | 1 | 1-on-1 stopper special ability | Stored value |
-| 83 | 7 | 1 | Long throw special ability | Stored value |
-| 84 | 0 | 1 | Unknown | Purpose unresolved |
-| 84 | 1 | 7 | Goal celebration 1 | 0 = none; otherwise animation ID |
-| 85 | 0 | 7 | Goal celebration 2 | 0 = none; otherwise animation ID |
-| 85 | 7 | 1 | Unknown | Purpose unresolved |
-| 86 | 0 | 1 | Unknown | Purpose unresolved |
-| 86 | 1 | 6 | Growth-curve ID | Classified through six curve-ID lists |
-| 86 | 7 | 1 | Attributes edited flag | Stored value |
-| 87 | 0 | 8 | Unknown | Purpose unresolved |
-| 88 | 0 | 6 | Height | Height in cm = code + 148 |
-| 88 | 6 | 7 | Weight | Stored value |
-| 89 | 5 | 3 | Unknown | Purpose unresolved |
-| 90 | 0 | 1 | Unknown | Purpose unresolved |
-| 90 | 1 | 2 | Skin color | UI uses code + 1 |
-| 90 | 3 | 4 | Head height | Centered at 7 |
-| 90 | 7 | 4 | Head width | Centered at 7 |
-| 91 | 3 | 4 | Neck width | Code - 7 |
-| 91 | 7 | 1 | Shirt tuck selection | 0 normal/No; 1 always untucked |
-| 92 | 0 | 11 | Hair ID | Index into 8-byte hair-definition table |
-| 93 | 3 | 6 | Hair color pattern | 0..61 patterns; 62 custom RGB |
-| 94 | 1 | 2 | Eye color 1 | UI uses code + 1 |
-| 94 | 3 | 4 | Eye color 2 | Six color groups with two variants; see reference |
-| 94 | 7 | 7 | Facial hair type | 0 = none; nonzero type code |
-| 95 | 6 | 2 | Sleeve selection | 0 seasonal/auto; 1 short; 2 long |
-| 96 | 0 | 6 | Facial hair color | 0..61 patterns (UI code + 1); 62 = same as hair |
-| 96 | 6 | 2 | Sunglasses type | 0 = none |
-| 97 | 0 | 1 | Neck warmer | Season/weather-gated at runtime |
-| 97 | 1 | 2 | Necklace type | 0 = none |
-| 97 | 3 | 3 | Necklace color | UI uses code + 1 when enabled |
-| 97 | 6 | 1 | Cap type | Available for selected hair definitions |
-| 97 | 7 | 2 | Wristband/tape selection | Two-side selection |
-| 98 | 1 | 3 | Wristband color | UI uses code + 1 |
-| 98 | 4 | 2 | Friendship bracelet type | Two-side selection |
-| 98 | 6 | 3 | Friendship bracelet color | UI uses code + 1 |
-| 99 | 1 | 4 | Boots type | UI uses code + 1 |
-| 99 | 5 | 2 | Boots color | UI uses code + 1 |
-| 99 | 7 | 1 | Under-shorts type | 0 = none; 1 enabled |
-| 100 | 0 | 3 | Under-shorts color | Palette code |
-| 100 | 3 | 9 | Face ID | Skin/mode-dependent preset index |
-| 101 | 4 | 1 | Socks tape | 0 no; 1 yes |
-| 101 | 5 | 6 | Hair color R | 6-bit channel; list renderer uses 63 - code |
-| 102 | 3 | 6 | Hair color G | 6-bit channel; list renderer uses 63 - code |
-| 103 | 1 | 6 | Hair color B | 6-bit channel; list renderer uses 63 - code |
-| 103 | 7 | 1 | Gloves | Runtime gated by role and weather |
-| 104 | 0 | 2 | Socks type | UI uses code + 1 |
-| 104 | 2 | 4 | Neck length | Code - 7 |
-| 104 | 6 | 4 | Chest measurement | Code - 7 |
-| 105 | 2 | 4 | Arm circumference | Code - 7 |
-| 105 | 6 | 4 | Waist circumference | Code - 7 |
-| 106 | 2 | 4 | Leg circumference | Code - 7 |
-| 106 | 6 | 4 | Calf circumference | Code - 7 |
-| 107 | 2 | 2 | Face mode | 0 build face; 1 legacy preset index; 2 preset |
-| 107 | 4 | 4 | Leg length | Code - 7 |
-| 108 | 0 | 2 | Finger band | Runtime suppressed while gloves are active |
-| 108 | 2 | 3 | Bandana color | UI uses code + 1 when enabled |
-| 108 | 5 | 4 | Shoulder height | Code - 7 |
-| 109 | 1 | 4 | Shoulder width | Code - 7 |
-| 109 | 5 | 5 | Age | Age = code + 15 |
-| 110 | 2 | 9 | Nationality | Nine-bit nationality code |
-| 111 | 3 | 2 | Unknown | Purpose unresolved |
-| 111 | 5 | 1 | Nationality override flag | Set when edited nationality is retained during default restoration; included in dirty-state check |
-| 111 | 6 | 2 | Unknown | Purpose unresolved |
-| 112 | 0 | 8 | Unknown | Purpose unresolved |
-| 113 | 0 | 3 | Sunglasses color | UI uses code + 1 when enabled |
-| 113 | 3 | 3 | Cap color | Available for selected hair definitions |
-| 113 | 6 | 2 | Unknown | Purpose unresolved |
-| 114 | 0 | 8 | Unknown | Purpose unresolved |
-| 115 | 0 | 3 | Unknown | Purpose unresolved |
-| 115 | 3 | 5 | Eyes type | UI uses code + 1 |
-| 116 | 0 | 3 | Eyes position | Edit model: code - 3; list renderer: 3 - code |
-| 116 | 3 | 3 | Eyes angle | Edit model: code - 3; list renderer: 3 - code |
-| 116 | 6 | 3 | Eyes length | Edit model: code - 3; list renderer: 3 - code |
-| 117 | 1 | 3 | Eyes width | Edit model: code - 3; list renderer: 3 - code |
-| 117 | 4 | 3 | Brows height | Edit model: code - 3; list renderer: 3 - code |
-| 117 | 7 | 3 | Eyebrow spacing | Edit model: code - 3; list renderer: 3 - code |
-| 118 | 2 | 3 | Brows angle | Edit model: code - 3; list renderer: 3 - code |
-| 118 | 5 | 5 | Brows type | UI uses code + 1 |
-| 119 | 2 | 3 | Cheeks type | UI uses code + 1 |
-| 119 | 5 | 3 | Cheeks shape | Edit model: code - 3; list renderer: 3 - code |
-| 120 | 0 | 3 | Nose type | UI uses code + 1; renderer combines with cheek type |
-| 120 | 3 | 3 | Nose width | Edit model: code - 3; list renderer: 3 - code |
-| 120 | 6 | 3 | Nose height | Edit model: code - 3; list renderer: 3 - code |
-| 121 | 1 | 5 | Mouth type | Skin-dependent bounds |
-| 121 | 6 | 3 | Mouth position | Edit model: code - 3; list renderer: 3 - code |
-| 122 | 1 | 3 | Mouth size | Edit model: code - 3; list renderer: 3 - code |
-| 122 | 4 | 3 | Jaw type | UI uses code + 1 |
-| 122 | 7 | 3 | Jaw width | Edit model: code - 3; list renderer: 3 - code |
-| 123 | 2 | 3 | Jaw chin | Edit model: code - 3; list renderer: 3 - code |
-| 123 | 5 | 3 | Overall head position | Edit model: code - 3; list renderer: 3 - code |
+Possible values give normal menu limits where confirmed. A range marked "storage" is only the bit capacity, not proof that every value is valid in the game. Observed codes cover all 4,896 default records, including record 0 and unused/template records; they can therefore differ from normal menu limits. Ranges with a distinct-value count are summaries, not a claim that every intermediate value occurs.
 
-Registered-position codes use a different domain from formation-position codes. The registered-position list is: 0 GK, 1 unresolved, 2 CWP, 3 CBT, 4 SB, 5 DM, 6 WB, 7 CM, 8 SM, 9 AM, 10 WG, 11 SS, 12 CF.
+| Byte offset | First bit | Bit count | Meaning | Possible values | Observed codes (defaults) | Interpretation |
+| ---: | ---: | ---: | --- | --- | --- | --- |
+| 0 | 0 | 256 | Player name | Up to 15 UTF-16 code units plus terminator | 208 blank; 4688 nonblank | 32-byte UTF-16LE string; blank requests fallback |
+| 32 | 0 | 128 | Name on strip | Up to 15 bytes plus terminator | 208 blank; 4688 nonblank | 16-byte string; blank requests fallback |
+| 48 | 0 | 16 | Commentary name ID | 0-65535 storage; 65535 = fallback | 3036-65535 (2558 distinct) | 65535 = default/license-data fallback |
+| 50 | 0 | 1 | Name edited | 0 or 1 | 0 | 0 default; 1 edited |
+| 50 | 1 | 1 | Shirt name edited | 0 or 1 | 0 | 0 default; 1 edited |
+| 50 | 2 | 1 | Commentary name edited | 0 or 1 | 0 | 0 default; 1 edited |
+| 50 | 3 | 5 | Unknown | 0-31 storage; game limits unconfirmed | 0 | Purpose unresolved |
+| 51 | 0 | 8 | License-name variant selector | 0-255 storage; branch tests equality to 1 | 0, 1, 2 | Context-dependent branch on value 1 |
+| 52 | 0 | 1 | Foot | 0 right; 1 left | 0, 1 | 0 = right foot; 1 = left foot |
+| 52 | 1 | 4 | Free kick style | Codes 0-8; display 1-9 | 0, 1, 2, 3, 4, 5, 6, 7, 8 | Displayed value = code + 1 |
+| 52 | 5 | 3 | Penalty kick style | Codes 0-4; display 1-5 | 0, 1, 2, 3, 4 | Displayed value = code + 1 |
+| 53 | 0 | 2 | Dribble style | Codes 0-3; display 1-4 | 0, 1, 2, 3 | Displayed value = code + 1 |
+| 53 | 2 | 2 | Drop kick style | Codes 0-3; display 1-4 | 0, 1, 2, 3 | Displayed value = code + 1 |
+| 53 | 4 | 4 | Registered position | 0,2-12; 13 = unassigned sentinel | 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | Stored value |
+| 54 | 0 | 7 | Attack | 1-99 (menu) | 15-99 (78 distinct) | Stored value |
+| 54 | 7 | 7 | Defence | 1-99 (menu) | 13-99 (82 distinct) | Stored value |
+| 55 | 6 | 1 | GK position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 55 | 7 | 1 | CWP position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 56 | 0 | 7 | Balance | 1-99 (menu) | 55-98 (42 distinct) | Stored value |
+| 56 | 7 | 7 | Stamina | 1-99 (menu) | 43-98 (54 distinct) | Stored value |
+| 57 | 6 | 7 | Top speed | 1-99 (menu) | 33-99 (50 distinct) | Stored value |
+| 58 | 5 | 7 | Acceleration | 1-99 (menu) | 41-99 (47 distinct) | Stored value |
+| 59 | 4 | 1 | CBT position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 59 | 5 | 1 | SB position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 59 | 6 | 1 | DM position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 59 | 7 | 1 | WB position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 60 | 0 | 7 | Response | 1-99 (menu) | 42-99 (50 distinct) | Stored value |
+| 60 | 7 | 7 | Agility | 1-99 (menu) | 47-99 (46 distinct) | Stored value |
+| 61 | 6 | 7 | Dribble accuracy | 1-99 (menu) | 25-99 (70 distinct) | Stored value |
+| 62 | 5 | 7 | Dribble speed | 1-99 (menu) | 33-97 (63 distinct) | Stored value |
+| 63 | 4 | 1 | CM position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 63 | 5 | 1 | SM position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 63 | 6 | 1 | AM position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 63 | 7 | 1 | WG position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 64 | 0 | 7 | Short pass accuracy | 1-99 (menu) | 31-99 (65 distinct) | Stored value |
+| 64 | 7 | 7 | Short pass speed | 1-99 (menu) | 36-95 (55 distinct) | Stored value |
+| 65 | 6 | 7 | Long pass accuracy | 1-99 (menu) | 31-99 (63 distinct) | Stored value |
+| 66 | 5 | 7 | Long pass speed | 1-99 (menu) | 35-97 (54 distinct) | Stored value |
+| 67 | 4 | 1 | SS position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 67 | 5 | 1 | CF position eligibility | 0 or 1 | 0, 1 | Stored value |
+| 67 | 6 | 2 | Favoured side | 0 right; 1 left; 2 both; 3 unconfirmed | 0, 1, 2 | 0 right; 1 left; 2 both; 3 unresolved |
+| 68 | 0 | 7 | Shot accuracy | 1-99 (menu) | 21-98 (75 distinct) | Stored value |
+| 68 | 7 | 7 | Shot power | 1-99 (menu) | 39-99 (50 distinct) | Stored value |
+| 69 | 6 | 7 | Shot technique | 1-99 (menu) | 23-99 (76 distinct) | Stored value |
+| 70 | 5 | 7 | Free kick accuracy | 1-99 (menu) | 20-99 (78 distinct) | Stored value |
+| 71 | 4 | 1 | Dribbling special ability | 0 or 1 | 0, 1 | Stored value |
+| 71 | 5 | 1 | Tactical dribble special ability | 0 or 1 | 0, 1 | Stored value |
+| 71 | 6 | 1 | Positioning special ability | 0 or 1 | 0, 1 | Stored value |
+| 71 | 7 | 1 | Reaction special ability | 0 or 1 | 0, 1 | Stored value |
+| 72 | 0 | 7 | Curling | 1-99 (menu) | 22-98 (76 distinct) | Stored value |
+| 72 | 7 | 7 | Header | 1-99 (menu) | 27-99 (70 distinct) | Stored value |
+| 73 | 6 | 7 | Jump | 1-99 (menu) | 46-99 (49 distinct) | Stored value |
+| 74 | 5 | 3 | Unknown gameplay decision parameter | 0-7 storage; meaning unresolved | 1, 2, 3, 4, 5, 6, 7 | Read separately by gameplay action-selection code; exact meaning unresolved |
+| 75 | 0 | 4 | Unknown | 0-15 storage; meaning unresolved | 0 | Separate four-bit copy in the runtime builder; purpose unresolved |
+| 75 | 4 | 1 | Playmaking special ability | 0 or 1 | 0, 1 | Stored value |
+| 75 | 5 | 1 | Passing special ability | 0 or 1 | 0, 1 | Stored value |
+| 75 | 6 | 1 | Scoring special ability | 0 or 1 | 0, 1 | Stored value |
+| 75 | 7 | 1 | 1-1 Scoring special ability | 0 or 1 | 0, 1 | Stored value |
+| 76 | 0 | 7 | Technique | 1-99 (menu) | 30-99 (64 distinct) | Stored value |
+| 76 | 7 | 7 | Aggression | 1-99 (menu) | 28-99 (64 distinct) | Stored value |
+| 77 | 6 | 7 | Mentality | 1-99 (menu) | 44-98 (47 distinct) | Stored value |
+| 78 | 5 | 7 | Goal keeping skills | 1-99 (menu) | 0-98 (34 distinct) | Stored value |
+| 79 | 4 | 1 | Post player special ability | 0 or 1 | 0, 1 | Stored value |
+| 79 | 5 | 1 | Lines special ability | 0 or 1 | 0, 1 | Stored value |
+| 79 | 6 | 1 | Middle shooting special ability | 0 or 1 | 0, 1 | Stored value |
+| 79 | 7 | 1 | Side special ability | 0 or 1 | 0, 1 | Stored value |
+| 80 | 0 | 7 | Team work ability | 1-99 (menu) | 4-99 (54 distinct) | Stored value |
+| 80 | 7 | 3 | Consistency | Codes 0-7; display 1-8 | 1, 2, 3, 4, 5, 6, 7 | Displayed value = code + 1 |
+| 81 | 2 | 3 | Condition/fitness | Codes 0-7; display 1-8 | 1, 2, 3, 4, 5, 6, 7 | Displayed value = code + 1 |
+| 81 | 5 | 3 | Weak foot accuracy | Codes 0-7; display 1-8 | 1, 2, 3, 4, 5, 6, 7 | Displayed value = code + 1 |
+| 82 | 0 | 3 | Weak foot frequency | Codes 0-7; display 1-8 | 1, 2, 3, 4, 5, 6, 7 | Displayed value = code + 1 |
+| 82 | 3 | 2 | Injury tolerance | 0=C; 1=B; 2=A | 0, 1, 2 | 0 = C; 1 = B; 2 = A |
+| 82 | 5 | 1 | Centre special ability | 0 or 1 | 0, 1 | Stored value |
+| 82 | 6 | 1 | Penalties special ability | 0 or 1 | 0, 1 | Stored value |
+| 82 | 7 | 1 | 1-Touch pass special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 0 | 1 | Outside special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 1 | 1 | Marking special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 2 | 1 | Sliding special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 3 | 1 | Covering special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 4 | 1 | D-Line special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 5 | 1 | Penalty stopper special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 6 | 1 | 1-on-1 stopper special ability | 0 or 1 | 0, 1 | Stored value |
+| 83 | 7 | 1 | Long throw special ability | 0 or 1 | 0, 1 | Stored value |
+| 84 | 0 | 1 | Unknown | 0 or 1 | 0, 1 | Purpose unresolved |
+| 84 | 1 | 7 | Goal celebration 1 | 0 none; menu 1-47 or 1-73, depending on state | 0-73 (66 distinct) | 0 = none; otherwise animation ID |
+| 85 | 0 | 7 | Goal celebration 2 | 0 none; menu 1-47 or 1-73, depending on state | 0-73 (34 distinct) | 0 = none; otherwise animation ID |
+| 85 | 7 | 2 | Unknown player class/tier code | 0-3; meaning unresolved | 0, 1, 2, 3 | Read by match and Master League calculations; exact meaning unresolved |
+| 86 | 1 | 6 | Growth-curve ID | 1-56 classified curves; 0 falls back to first category | 0-56 (57 distinct) | Classified through six curve-ID lists |
+| 86 | 7 | 1 | Attributes edited flag | 0 or 1 | 0 | Stored value |
+| 87 | 0 | 8 | Unknown | 0-255 storage; game limits unconfirmed | 0 | Purpose unresolved |
+| 88 | 0 | 6 | Height | Menu codes 0-57; 148-205 cm | 12-55 (43 distinct) | Height in cm = code + 148 |
+| 88 | 6 | 7 | Weight | Height-dependent menu interval; 0-127 storage | 52-102 (48 distinct) | Stored value |
+| 89 | 5 | 3 | Unknown | 0-7 storage; game limits unconfirmed | 0, 1, 2, 3, 4, 5, 6, 7 | Purpose unresolved |
+| 90 | 0 | 1 | Unknown | 0 or 1 | 0, 1 | Purpose unresolved |
+| 90 | 1 | 2 | Skin color | Menu codes 0-3 | 0, 1, 2, 3 | UI uses code + 1 |
+| 90 | 3 | 4 | Head height | Menu codes 0-14 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | Centered at 7 |
+| 90 | 7 | 4 | Head width | Menu codes 0-14 | 0-14 (15 distinct) | Centered at 7 |
+| 91 | 3 | 4 | Neck width | Menu codes 0-14 | 0, 5, 6, 7, 8, 9, 10, 11, 12 | Code - 7 |
+| 91 | 7 | 1 | Shirt tuck selection | Menu codes 0-1 | 0 | 0 normal/No; 1 always untucked |
+| 92 | 0 | 11 | Hair ID | 0-2047 storage; valid IDs depend on hair table | 0-1288 (742 distinct) | Index into 8-byte hair-definition table |
+| 93 | 3 | 6 | Hair color pattern | 0-61 patterns; 62 custom RGB; 63 unconfirmed | 0-62 (33 distinct) | 0..61 patterns; 62 custom RGB |
+| 94 | 1 | 2 | Eye color 1 | Menu codes 0-2 | 0, 1, 2 | UI uses code + 1 |
+| 94 | 3 | 4 | Eye color 2 | Menu codes 0-11; storage0-15 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | Six color groups with two variants; see reference |
+| 94 | 7 | 7 | Facial hair type | Menu codes 0-116 | 0-116 (109 distinct) | 0 = none; nonzero type code |
+| 95 | 6 | 2 | Sleeve selection | 0 seasonal; 1 short; 2 long; 3 unconfirmed | 0, 1, 2 | 0 seasonal/auto; 1 short; 2 long |
+| 96 | 0 | 6 | Facial hair color | 0-61 patterns; 62 same as hair; 63 unconfirmed | 0-62 (27 distinct) | 0..61 patterns (UI code + 1); 62 = same as hair |
+| 96 | 6 | 2 | Sunglasses type | Menu codes 0-2 | 0, 1 | 0 = none |
+| 97 | 0 | 1 | Neck warmer | Menu codes 0-1 | 0, 1 | Season/weather-gated at runtime |
+| 97 | 1 | 2 | Necklace type | Menu codes 0-2 | 0, 1, 2 | 0 = none |
+| 97 | 3 | 3 | Necklace color | Menu codes 0-7 | 0, 1, 2, 3, 4 | UI uses code + 1 when enabled |
+| 97 | 6 | 1 | Cap type | Menu codes 0-1 | 0 | Available for selected hair definitions |
+| 97 | 7 | 2 | Wristband/tape selection | Menu codes 0-3 | 0, 1, 2, 3 | Two-side selection |
+| 98 | 1 | 3 | Wristband color | Menu codes 0-7 | 0, 1, 2, 3, 4, 5 | UI uses code + 1 |
+| 98 | 4 | 2 | Friendship bracelet type | Menu codes 0-2 | 0 | Two-side selection |
+| 98 | 6 | 3 | Friendship bracelet color | Menu codes 0-7 | 0 | UI uses code + 1 |
+| 99 | 1 | 4 | Boots type | Menu codes 0-8; available choices depend on unlock state | 0, 1, 2, 3, 4, 5, 6, 7, 8 | UI uses code + 1 |
+| 99 | 5 | 2 | Boots color | Menu codes 0-3 | 0, 1, 2, 3 | UI uses code + 1 |
+| 99 | 7 | 1 | Under-shorts type | Menu codes 0-1 | 0, 1 | 0 = none; 1 enabled |
+| 100 | 0 | 3 | Under-shorts color | Menu codes 0-7 | 0, 1, 7 | Palette code |
+| 100 | 3 | 9 | Face ID | 0-511 storage; skin/mode-dependent menu bound | 0-261 (206 distinct) | Skin/mode-dependent preset index |
+| 101 | 4 | 1 | Socks tape | Menu codes 0-1 | 0, 1 | 0 no; 1 yes |
+| 101 | 5 | 6 | Hair color R | 0-63 storage; game limits unconfirmed | 0-63 (41 distinct) | 6-bit channel; list renderer uses 63 - code |
+| 102 | 3 | 6 | Hair color G | 0-63 storage; game limits unconfirmed | 0-63 (35 distinct) | 6-bit channel; list renderer uses 63 - code |
+| 103 | 1 | 6 | Hair color B | 0-63 storage; game limits unconfirmed | 0-63 (38 distinct) | 6-bit channel; list renderer uses 63 - code |
+| 103 | 7 | 1 | Gloves | Menu codes 0-1 | 0, 1 | Runtime gated by role and weather |
+| 104 | 0 | 2 | Socks type | Menu codes 0-2 | 0, 1, 2, 3 | UI uses code + 1 |
+| 104 | 2 | 4 | Neck length | Menu codes 0-14 | 3, 4, 5, 6, 7, 8, 9, 13 | Code - 7 |
+| 104 | 6 | 4 | Chest measurement | Menu codes 0-14 | 5, 6, 7, 8, 9 | Code - 7 |
+| 105 | 2 | 4 | Arm circumference | Menu codes 0-14 | 3, 4, 5, 6, 7, 8, 9 | Code - 7 |
+| 105 | 6 | 4 | Waist circumference | Menu codes 0-14 | 4, 5, 6, 7, 8 | Code - 7 |
+| 106 | 2 | 4 | Leg circumference | Menu codes 0-14 | 2, 5, 6, 7, 8, 9, 10, 11 | Code - 7 |
+| 106 | 6 | 4 | Calf circumference | Menu codes 0-14 | 5, 6, 7, 8, 9, 10 | Code - 7 |
+| 107 | 2 | 2 | Face mode | 0 build; 2 preset; 1 remapped legacy preset | 0, 1, 2 | 0 build face; 1 legacy preset index; 2 preset |
+| 107 | 4 | 4 | Leg length | Menu codes 0-14 | 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | Code - 7 |
+| 108 | 0 | 2 | Finger band | Menu codes 0-2 | 0, 1, 2, 3 | Runtime suppressed while gloves are active |
+| 108 | 2 | 3 | Bandana color | Menu codes 0-7 | 0, 1, 2, 3, 4, 5, 7 | UI uses code + 1 when enabled |
+| 108 | 5 | 4 | Shoulder height | Menu codes 0-14 | 0, 2, 3, 5, 6, 7, 8, 9, 10 | Code - 7 |
+| 109 | 1 | 4 | Shoulder width | Menu codes 0-14 | 0, 1, 3, 4, 5, 6, 7, 8, 9, 10 | Code - 7 |
+| 109 | 5 | 5 | Age | Codes 0-31; 15-46 years | 0-28 (28 distinct) | Age = code + 15 |
+| 110 | 2 | 9 | Nationality | 0-511 storage; country-name domain 0-110 | 0-107 (106 distinct) | Nine-bit nationality code |
+| 111 | 3 | 2 | Unknown | 0-3 storage; game limits unconfirmed | 0 | Purpose unresolved |
+| 111 | 5 | 1 | Nationality override flag | 0 or 1 | 0 | Set when edited nationality is retained during default restoration; included in dirty-state check |
+| 111 | 6 | 2 | Unknown | 0-3 storage; game limits unconfirmed | 0 | Purpose unresolved |
+| 112 | 0 | 8 | Context/preview shirt-number code | 0-98 -> shirts1-99; 254/255 special | 0 | Displayed shirt number = code + 1; filled from roster for the current context |
+| 113 | 0 | 3 | Sunglasses color | Menu codes 0-7 | 0, 1, 3 | UI uses code + 1 when enabled |
+| 113 | 3 | 3 | Cap color | Menu codes 0-7 | 0, 2, 3, 4 | Available for selected hair definitions |
+| 113 | 6 | 2 | Unknown | 0-3 storage; game limits unconfirmed | 0, 3 | Purpose unresolved |
+| 114 | 0 | 8 | Unknown | 0-255 storage; game limits unconfirmed | 0, 3 | Purpose unresolved |
+| 115 | 0 | 3 | Unknown | 0-7 storage; game limits unconfirmed | 0, 3 | Purpose unresolved |
+| 115 | 3 | 5 | Eyes type | Codes 0-31; display 1-32 | 0-31 (32 distinct) | UI uses code + 1 |
+| 116 | 0 | 3 | Eyes position | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 116 | 3 | 3 | Eyes angle | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 116 | 6 | 3 | Eyes length | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 117 | 1 | 3 | Eyes width | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 117 | 4 | 3 | Brows height | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 117 | 7 | 3 | Eyebrow spacing | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 118 | 2 | 3 | Brows angle | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 118 | 5 | 5 | Brows type | Codes 0-31; display 1-32 | 0-31 (32 distinct) | UI uses code + 1 |
+| 119 | 2 | 3 | Cheeks type | Codes 0-7; display 1-8 | 0, 1, 2, 3, 4, 5, 6, 7 | UI uses code + 1 |
+| 119 | 5 | 3 | Cheeks shape | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 120 | 0 | 3 | Nose type | Codes 0-7; display 1-8 | 0, 1, 2, 3, 4, 5, 6, 7 | UI uses code + 1; renderer combines with cheek type |
+| 120 | 3 | 3 | Nose width | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 120 | 6 | 3 | Nose height | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 121 | 1 | 5 | Mouth type | Codes 0-19; display 1-20 | 0-19 (20 distinct) | Codes 0-19 in the supplied executable |
+| 121 | 6 | 3 | Mouth position | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 122 | 1 | 3 | Mouth size | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 122 | 4 | 3 | Jaw type | Codes 0-7; display 1-8 | 0, 1, 2, 3, 4, 5, 6, 7 | UI uses code + 1 |
+| 122 | 7 | 3 | Jaw width | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 123 | 2 | 3 | Jaw chin | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+| 123 | 5 | 3 | Overall head position | Menu codes 0-6 | 0, 1, 2, 3, 4, 5, 6 | Edit model: code - 3; list renderer: 3 - code |
+
+Registered-position codes use a different domain from formation-position codes. The registered-position list is: 0 GK, 1 unresolved, 2 CWP, 3 CBT, 4 SB, 5 DM, 6 WB, 7 CM, 8 SM, 9 AM, 10 WG, 11 SS, 12 CF. Code 13 is an unassigned-position sentinel used by the game updater; code 1 is not in its position-choice table.
 
 ### Name flags and additional basic settings
 
@@ -329,37 +333,46 @@ The classifier falls back to the first group for an ID absent from these lists. 
 
 ### Packed player appearance
 
-The complete layout above includes the appearance fields unpacked by the PC game’s appearance editor. An unavailable or hidden control can still have stored bits.
+The complete layout above includes the appearance fields unpacked by the PC game's appearance editor. An unavailable or hidden control can still have stored bits.
 
 
 #### Appearance code domains
 
 - `face_mode`: 0 selects the build-face controls; 2 selects preset faces. Mode 1 is converted through a preset remapping table before editing. `face_id` depends on face mode and skin color; it is not a universal face number.
-- `eye_color_2`: the ordinary codes 0–11 select six pairs: black, dark gray, brown, light blue, blue and green. The family is `code // 2` and its variant is `code % 2 + 1`. Other four-bit codes have no confirmed normal menu interpretation.
-- `hair_id`: indexes an eight-byte hairstyle definition. The menu's family, shape, front, volume, darkness and bandana-type controls are obtained from that definition. They are not independent fields in the player record. Hair color pattern 62 selects the custom RGB channels; ordinary pattern numbers are stored one below their menu number. Facial-hair color 62 means “Same as hair”.
+- `eye_color_2`: the ordinary codes 0-11 select six pairs: black, dark gray, brown, light blue, blue and green. The family is `code // 2` and its variant is `code % 2 + 1`. Other four-bit codes have no confirmed normal menu interpretation.
+- `hair_id`: indexes an eight-byte hairstyle definition. The menu's family, shape, front, volume, darkness and bandana-type controls are obtained from that definition. They are not independent fields in the player record. Hair color pattern 62 selects the custom RGB channels; ordinary pattern numbers are stored one below their menu number. Facial-hair color 62 means "Same as hair".
 - The ten physique controls are centered at raw code 7. Body type is derived by comparing those ten values against eight presets; a nonmatching set selects the custom state. No independent `body_type` column is exported. The separate four-bit range at +88, bit 13, remains unresolved even though it is copied with physique data.
 - The small facial sliders are centered at raw code 3. The edit model unpacks `code - 3` and the inverse packer adds 3; the appearance-list rendering routine uses `3 - code` for these sliders. Their sign should therefore not be inferred from a screenshot alone. CSVs retain the code.
 - Sleeve codes 0, 1 and 2 select seasonal/auto, always short and always long. Code 3 is not a confirmed normal menu choice. Accessory visibility also depends on hair, role, weather and other state: gloves and finger bands can be suppressed without changing the stored selection.
-- Code width gives storage capacity, not necessarily a valid menu range. In particular, mouth options depend on skin color, face options depend on skin/mode, and unlocked boots affect the available list.
+- Code width gives storage capacity, not necessarily a valid menu range. In particular, face options depend on skin/mode, and unlocked boots affect the available list.
 
-### Unresolved player storage
+### Player accessors and unresolved storage
 
-The complete layout includes every unknown range. **52 bits have an unresolved purpose**: 45 otherwise-unassigned bits and the seven-bit range at byte 74, bit 5. Values are for the 4,896 default records in child 0; a count includes unused/template records. The exporter retains every range, and its JSON metadata records exact frequencies for both the database and the option file.
+The game uses a mixture of indexed getters/setters, packed-field operations and complete-record copies. An unknown field can have a confirmed reader without its football meaning being established.
 
-| Byte offset | First bit | Bit count | Observed stored values | Known use |
+- `0xABF600` reads the 30 visible numeric ability/rating fields by index. `0x952EA0` writes those fields. Neither exposes the unknown bits at bytes 74-75. `0x9531A0` restricts ordinary ability editing to 1-99 and the four eight-level ratings to codes 0-7. The setter itself masks to the stored width; it does not enforce the menu range.
+- `0x957490` and `0x957540` unpack/pack basic settings. `0x9571D0` supplies their menu limits. `0x955AE0` and `0x954E60` unpack/pack appearance. `0x955FB0` obtains appearance limits from menu descriptors and dynamic helpers.
+- Weight has no single fixed menu interval: `0x84E490` and `0x84E4F0` interpolate lower and upper bounds from height and a loaded parameter resource; `0x955FB0` converts those results to integer limits.
+- The supplied executable's skin-specific count arrays all give 32 brow types, 32 eye types, 8 nose types, 8 cheek types, 20 mouth types and 8 jaw types. `0x9559A0` selects the array and `0x955FB0` subtracts one to obtain the maximum stored code.
+
+The context/preview shirt-number code at byte 112 is filled by `0x90A6B0` from roster getter `0x8F8530`; `0x8F3A30` also fills it after copying a player record for preview. `0x904FC0` copies it to preview runtime data, and `0x905040` compares it. Actor construction at `0x621C00` adds one. Initialization at `0x8F8A30` uses 254; missing/unsupported roster contexts can use 255. All default records contain zero here, which is a placeholder rather than each player's permanent team number. Actual team numbers are stored in the separate roster-number tables.
+
+The remaining **44 bits have an unresolved exact meaning**. The complete table retains all of them. The following summary combines adjacent ranges where code accesses them together:
+
+| Byte offset | First bit | Bit count | Confirmed reader/writer or operation | Observed defaults |
 | ---: | ---: | ---: | --- | --- |
-| 50 | 3 | 5 | 0 in all records | Preserved with name flags |
-| 84 | 0 | 1 | 0 in 4,816 records; 1 in 80 | Unresolved |
-| 85 | 7 | 2 | 0: 3,867; 1: 504; 2: 288; 3: 237 | Unresolved; separate from celebrations and growth |
-| 87 | 0 | 8 | 0 in all records | Unresolved |
-| 89 | 5 | 4 | 1–8; all eight values occur | Copied with physique; saved/restored during strip-name preview |
-| 111 | 3 | 2 | 0 in all records | Unresolved |
-| 111 | 6 | 2 | 0 in all records | Unresolved |
-| 112 | 0 | 8 | 0 in all records | Preserved by default restoration; copied to an unnamed actor field with +1 |
-| 113 | 6 | 13 | 0 in 4,895 records; 3,087 in one | Unresolved |
-| 74 | 5 | 7 | 1–7; all seven values occur | Located field; purpose unresolved |
+| 50 | 3 | 5 | No field-specific semantic getter/setter identified; preserved with the record. Name-flag accessors use only bits 0-2. | 0 |
+| 74 | 5 | 3 | `0x4DCCA0` copies mask `0x00E00000` in parameter dword 5. `0x790B00` reads the runtime value, including `14 * value` thresholds in action selection. No dedicated PC editor control identified. | 1-7 |
+| 75 | 0 | 4 | `0x4DCCA0` copies a separate `0x0F000000` mask. No semantic consumer identified. This is not part of a single seven-bit ability. | 0 |
+| 84 | 0 | 1 | `0x4DCCA0` copies the bit into runtime core dword 8; football meaning and a standalone accessor remain unresolved. | 0: 4,816 records; 1: 80 |
+| 85 | 7 | 2 | Copied together by `0x4DCCA0`; read by match routines, `0x4E1230`, `0x614130` and Master League calculation `0xA05830`. The latter selects multipliers 20/30/40/50 from codes 0/1/2/3. "Class/tier" describes the operational role, not a confirmed menu name. | 0: 3,867; 1: 504; 2: 288; 3: 237 |
+| 87 | 0 | 8 | No semantic getter/setter identified. Complete parameter copies retain it. Runtime core construction replaces the high bits of core dword 8 from nationality rather than copying this byte. | 0 |
+| 89 | 5 | 4 | Includes byte 90, bit 0. Preview `0x950F00` reads and restores it; physique copy `0x953E10` and comparison `0x905400` handle the same four-bit mask. These operations do not establish its meaning. | 1-8 |
+| 111 | 3 | 2 | No field-specific semantic use identified; preserved by complete-record copies. | 0 |
+| 111 | 6 | 2 | No field-specific semantic use identified; preserved by complete-record copies. | 0 |
+| 113 | 6 | 13 | Preserved by the 36-byte appearance copy in runtime construction `0x4DD240`. No semantic reader/setter identified. | 3,087 in record 0; 0 in all other 4,895 records |
 
-The complete layout and CSV split otherwise-unassigned ranges at byte boundaries. Each CSV value is normalized to start at bit 0, like other packed values: a one-bit unknown is written as 0 or 1. The separate summary above combines consecutive unknown bits where helpful; this does not assert that an unresolved range is one logical game field. Byte 90, bit 0, is explicitly included in the complete layout.
+These findings are a bounded static-code audit, not proof that an unidentified operation never exists: indirect or computed accesses can obscure a field. The complete layout splits otherwise-unassigned ranges at byte boundaries; adjacent Unknown rows do not necessarily represent separate logical fields. Each CSV value is normalized to start at bit 0, like the other packed codes. Byte 90, bit 0, remains explicitly included.
 
 ## `boots.bin`
 
@@ -369,11 +382,11 @@ Child 0 contains an 828-byte table. The table is copied to decoded option-file o
 
 | Child | Size | Layout |
 | ---: | ---: | --- |
-| 0 | 22,528 | 64 Ã— 352-byte national uniform bundles |
-| 1 | 75,072 | 138 Ã— 544-byte club uniform bundles |
+| 0 | 22,528 | 64 x 352-byte national uniform bundles |
+| 1 | 75,072 | 138 x 544-byte club uniform bundles |
 | 2 | 0 | Empty table |
-| 3 | 5,632 | 16 Ã— 352-byte bundles; team mapping unresolved |
-| 4 | 496 | 2 Ã— 248-byte special bundles for team IDs 219 and 220 |
+| 3 | 5,632 | 16 x 352-byte bundles; team mapping unresolved |
+| 4 | 496 | 2 x 248-byte special bundles for team IDs 219 and 220 |
 
 ### Uniform bundle
 
@@ -395,7 +408,7 @@ Record size: **62 bytes**.
 
 | Offset | Type | Field |
 | ---: | --- | --- |
-| 0 | u16[5] | Shirt colors, stored order 0â€“4 |
+| 0 | u16[5] | Shirt colors, stored order 0-4 |
 | 10 | u16[4] | Shorts colors |
 | 18 | u16[3] | Socks colors |
 | 24 | u16[3] | Captain colors |
@@ -406,7 +419,7 @@ Record size: **62 bytes**.
 | 38 | u16 | Shorts-number border color |
 | 40 | u16 | Shorts-number fill color |
 | 42 | u8 | Collar/variant |
-| 43 | u8[4] | Shirt layer types 0â€“3 |
+| 43 | u8[4] | Shirt layer types 0-3 |
 | 47 | u8 | Shorts type |
 | 48 | u8 | Socks type |
 | 49 | u8 | Captain type |
@@ -442,9 +455,9 @@ An unused logo setting is represented by logo-used value 0 and logo ID 88. Edita
 
 | Child | Size | Layout |
 | ---: | ---: | --- |
-| 0 | 1,260 | 210 Ã— 6-byte set-piece/captain records |
-| 1 | 12,726 | 202 Ã— 63-byte compact formations |
-| 2 | 7,560 | 210 Ã— 36-byte auxiliary records |
+| 0 | 1,260 | 210 x 6-byte set-piece/captain records |
+| 1 | 12,726 | 202 x 63-byte compact formations |
+| 2 | 7,560 | 210 x 36-byte auxiliary records |
 
 ### Set-piece and captain record
 
@@ -465,12 +478,12 @@ Record size: **63 bytes**.
 
 | Offset | Type | Field |
 | ---: | --- | --- |
-| 0 | u8[10] | Outfield position codes, slots 1â€“10 |
-| 10 | u8[10] | Outfield X coordinates, slots 1â€“10 |
-| 20 | u8[10] | Outfield Y coordinates, slots 1â€“10 |
-| 30 | u8[11] | First attack-direction ID, slots 0â€“10 |
-| 41 | u8[11] | Second attack-direction ID, slots 0â€“10 |
-| 52 | u8[11] | Defence-level codes, slots 0â€“10 |
+| 0 | u8[10] | Outfield position codes, slots 1-10 |
+| 10 | u8[10] | Outfield X coordinates, slots 1-10 |
+| 20 | u8[10] | Outfield Y coordinates, slots 1-10 |
+| 30 | u8[11] | First attack-direction ID, slots 0-10 |
+| 41 | u8[11] | Second attack-direction ID, slots 0-10 |
+| 52 | u8[11] | Defence-level codes, slots 0-10 |
 
 Goalkeeper position 0 and coordinates X = 2, Y = 52 are supplied by accessors. They are not additional coordinate fields in the compact file.
 
@@ -563,13 +576,13 @@ Data also exists in gaps between these ranges. For example, the boot table at of
 | 822,940 | 64 | 352 | National uniform bundles |
 | 845,468 | 138 | 544 | Club uniform bundles |
 | 920,540 | 80 | 608 | Editable logos |
-| 969,192 | â€” | â€” | Editable flag/emblem block |
+| 969,192 | - | - | Editable flag/emblem block |
 
 The runtime aggregate base corresponds to decoded file offset 5,132. Runtime region offsets are relative to that base, not to file offset zero.
 
 ### Club identity record
 
-Record size: **140 bytes**. Ordinary clubs use team IDs 64â€“201.
+Record size: **140 bytes**. Ordinary clubs use team IDs 64-201.
 
 | Offset | Size | Field |
 | ---: | ---: | --- |
@@ -584,7 +597,7 @@ Record size: **140 bytes**. Ordinary clubs use team IDs 64â€“201.
 | 116 | 4 | Secondary emblem reference; the editor uses the low u16 |
 | 120 | 1 | Primary emblem-edited flag |
 | 121 | 1 | Secondary emblem-edited flag |
-| 122 | 1 | Flag background pattern, 0â€“11 |
+| 122 | 1 | Flag background pattern, 0-11 |
 | 123 | 1 | Unknown; alignment candidate before the background color |
 | 124 | 4 | Primary background color: R, G, B, preserved fourth byte |
 | 128 | 4 | Secondary background color: R, G, B, preserved fourth byte |
@@ -625,11 +638,11 @@ The imported full name is written to offset 0 of the destination PES 5 club reco
 
 #### Unresolved bytes at offsets 111, 123 and 136
 
-Default construction clears the complete 140-byte record before filling its fields. Offsets 111, 123 and 136â€“139 receive no separate assignment in that constructor. They are zero in the available 138-club option-file table. No field-specific semantic reads or writes were identified for these locations in the inspected PC initialization, access, editing, import, snapshot and save paths.
+Default construction clears the complete 140-byte record before filling its fields. Offsets 111, 123 and 136-139 receive no separate assignment in that constructor. They are zero in the available 138-club option-file table. No field-specific semantic reads or writes were identified for these locations in the inspected PC initialization, access, editing, import, snapshot and save paths.
 
 Offsets 111 and 123 occupy single-byte gaps immediately before 4-byte fields at offsets 112 and 124. They are therefore **alignment candidates**, but this remains a layout inference. Offset 136 begins four trailing bytes after the preceding field ends at offset 135. Since offset 136 is already 4-byte aligned, those trailing bytes are **not explained by ordinary 4-byte end alignment**.
 
-The bytes are still serialized: save routines `0x4356E0` and `0x435B20` transfer the whole 19,320-byte club table. The club restore routine at `0x95A8B0` copies a complete record and then preserves the 20-byte range at offsets 112â€“131, which includes offset 123. These are bulk preservation operations, not evidence of a separate field meaning. All six unresolved bytes must be retained when editing or rebuilding a record.
+The bytes are still serialized: save routines `0x4356E0` and `0x435B20` transfer the whole 19,320-byte club table. The club restore routine at `0x95A8B0` copies a complete record and then preserves the 20-byte range at offsets 112-131, which includes offset 123. These are bulk preservation operations, not evidence of a separate field meaning. All six unresolved bytes must be retained when editing or rebuilding a record.
 
 ### Editable formation record
 
@@ -664,9 +677,9 @@ Record size: **171 bytes**. Offsets below are relative to the configuration star
 | Offset | Type | Field |
 | ---: | --- | --- |
 | 0 | u8 | Unknown; initialized to 1 |
-| 1 | u8[10] | Outfield X coordinates, slots 1â€“10 |
-| 11 | u8[10] | Outfield Y coordinates, slots 1â€“10 |
-| 21 | u8[11] | Formation-position codes, slots 0â€“10 |
+| 1 | u8[10] | Outfield X coordinates, slots 1-10 |
+| 11 | u8[10] | Outfield Y coordinates, slots 1-10 |
+| 21 | u8[11] | Formation-position codes, slots 0-10 |
 | 32 | u8[11][9] | Attack-direction flags, nine bytes per slot |
 | 131 | u8[11] | Defence-level codes |
 | 142 | u8[11] | Unknown; initialized to 1 |
@@ -679,7 +692,7 @@ Record size: **171 bytes**. Offsets below are relative to the configuration star
 | 169 | u8 | Offside trap |
 | 170 | u8 | Counter attack |
 
-For each slot, attack-direction byte 0 is unused by the default builder. Bytes 1â€“8 correspond to left, upper-left, up, upper-right, right, lower-right, down and lower-left. Each compact direction ID is expanded into a flag at that index. The goalkeeper coordinate pair is supplied as a fixed default and is not stored in the outfield coordinate arrays.
+For each slot, attack-direction byte 0 is unused by the default builder. Bytes 1-8 correspond to left, upper-left, up, upper-right, right, lower-right, down and lower-left. Each compact direction ID is expanded into a flag at that index. The goalkeeper coordinate pair is supplied as a fixed default and is not stored in the outfield coordinate arrays.
 
 ### Formation codes
 
@@ -709,18 +722,18 @@ For each slot, attack-direction byte 0 is unused by the default builder. Bytes 1
 | Formation-position code | Meaning |
 | --- | --- |
 | 0 | GK |
-| 1â€“3, 6â€“7 | CBT |
+| 1-3, 6-7 | CBT |
 | 4 | CWP |
 | 5 | ASW |
 | 8, 9 | LB, RB |
-| 10â€“14 | DM |
+| 10-14 | DM |
 | 15, 16 | LWB, RWB |
-| 17â€“21 | CM |
+| 17-21 | CM |
 | 22, 23 | LM, RM |
-| 24â€“28 | AM |
+| 24-28 | AM |
 | 29, 30 | LW, RW |
-| 31â€“35 | SS |
-| 36â€“40 | CF |
+| 31-35 | SS |
+| 36-40 | CF |
 
 The labels group several numerical position variants. They do not establish that those variants are interchangeable.
 
@@ -735,4 +748,30 @@ Record size: **84 bytes**. Count: **28 records**.
 | 82 | 1 | Unknown |
 | 83 | 1 | Name-edited flag |
 
-Stadium names use a separate 35 Ã— 61-byte UTF-8 table, followed by 35 individual name-edited flags. They are not serialized as 35 interleaved name/flag records.
+Stadium names use a separate 35 x 61-byte UTF-8 table, followed by 35 individual name-edited flags. They are not serialized as 35 interleaved name/flag records.
+
+## CSV representation
+
+Each data CSV contains fields from its corresponding file or structure. There are no generated record IDs, source offsets, joined team names, role labels, table links or duplicate display-value columns. Stored IDs remain present where the structure contains them; for example, an editable formation has a stored `team_id` field, while a player record has no stored player ID or team ID.
+
+Record indices are implicit in row order, beginning with zero after the header. Player fields use their stored numeric codes. The conversion from a height or age code to its displayed value is given in the complete player-record table. Strategy and position names are defined in the code tables above.
+
+Arrays are semicolon-separated decimal values. Unknown fields retain their stored values. Nested structures use companion CSVs:
+
+| Companion table | Row order |
+| --- | --- |
+| Uniform strips | Four strip rows for each parent bundle, in variant order 0-3 |
+| Logo settings | Four setting rows for each parent bundle, in variant order 0-3 |
+| Formation configurations | Three configuration rows for each formation, in order 0-2 |
+
+Nested structures are omitted from the parent summary columns when they have their own companion table. Special 248-byte bundles also expose their four stored strip arrays in the parent CSV because they contain no other fields.
+
+Offsets, checksums, value-frequency summaries and comparison results are tool metadata, stored as JSON rather than additional data CSV columns. Exact decoded table snapshots are kept as binary files for verification.
+
+## References
+
+- PES 5 PC executable accessors and initialization routines, represented by `PES5.c` and `PES5.h`.
+- Unofficial PES 5 Editor source: `OptionFile.java`, `Stats.java`, `Stat.java`, `Player.java`, `Clubs.java`, `Kits.java`, `FormPanel.java`, `TeamSetPanel.java`, `StrategyPanel.java`, `PitchPanel.java`, `AttDefPanel.java`, `PositionList.java`, `Stadia.java` and `Leagues.java`.
+- PES AFS Editor chunk parser, `pes_chunk.py`.
+- The PC database resource payloads and English game-text tables, including edit-menu labels and growth-type strings.
+- Player getters at `0x8F0E80`-`0x8F1760`, name commit at `0x93C2C0`, appearance unpack/pack at `0x955AE0`/`0x954E60`, appearance rendering at `0x9306E0`, basic-settings unpack/pack at `0x957490`/`0x957540`, and growth classification at `0x957450`.
