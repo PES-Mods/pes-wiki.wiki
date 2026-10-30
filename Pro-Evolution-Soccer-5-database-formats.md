@@ -10,12 +10,12 @@ The resources below contain the default database in `0_text.afs`. The six chunk 
 
 | AFS index | Resource | Storage | Children | Contents |
 | ---: | --- | --- | ---: | --- |
-| 17 | `teams_db.bin` | PES chunk directory | 6 | Default team properties |
-| 18 | `boots.bin` | PES chunk directory | 1 | Boot data |
-| 19 | `uni_db.bin` | PES chunk directory | 5 | Uniform bundles |
-| 22 | `players_db.bin` | PES chunk directory | 7 | Players, rosters, shirt numbers and Master League economy defaults |
-| 23 | `empty_db_file.bin` | PES chunk directory | 3 | Empty tables |
-| 24 | `formation.bin` | PES chunk directory | 3 | Compact formation defaults |
+| 17 | [`teams_db.bin`](#teams_dbbin) | PES chunk directory | 6 | Default team properties |
+| 18 | [`boots.bin`](#bootsbin) | PES chunk directory | 1 | Boot data |
+| 19 | [`uni_db.bin`](#uni_dbbin) | PES chunk directory | 5 | Uniform bundles |
+| 22 | [`players_db.bin`](#players_dbbin) | PES chunk directory | 7 | Players, rosters, shirt numbers and Master League economy defaults |
+| 23 | [`empty_db_file.bin`](#empty_db_filebin) | PES chunk directory | 3 | Empty tables |
+| 24 | [`formation.bin`](#formationbin) | PES chunk directory | 3 | Compact formation defaults |
 | 25 | [`pd_data_license.bin`](#pd_data_licensebin) | Raw `WEPLDATA` table | - | Player name, strip-name and commentary variants |
 
 The option file stores editable database state, settings, graphics and additional save data. It is not a concatenation of these resources. Some tables share their serialized layout with option-file regions; others are expanded or constructed during initialization.
