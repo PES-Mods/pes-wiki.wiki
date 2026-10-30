@@ -6,16 +6,17 @@ All integer fields are little-endian. Child indices, record indices and roster s
 
 ## Database organization
 
-The six resources in the table below are PES chunk directories containing separately compressed tables. The tables contain different parts of the database, rather than alternative versions of the same data.
+The resources below contain the default database in `0_text.afs`. The six chunk directories contain separately compressed tables, each storing a different part of the database. `pd_data_license.bin` is a raw table with its own header.
 
-| AFS index | Resource | Children | Contents |
-| ---: | --- | ---: | --- |
-| 17 | `teams_db.bin` | 6 | Default team properties |
-| 18 | `boots.bin` | 1 | Boot data |
-| 19 | `uni_db.bin` | 5 | Uniform bundles |
-| 22 | `players_db.bin` | 7 | Players, rosters and shirt numbers |
-| 23 | `empty_db_file.bin` | 3 | Empty tables |
-| 24 | `formation.bin` | 3 | Compact formation defaults |
+| AFS index | Resource | Storage | Children | Contents |
+| ---: | --- | --- | ---: | --- |
+| 17 | `teams_db.bin` | PES chunk directory | 6 | Default team properties |
+| 18 | `boots.bin` | PES chunk directory | 1 | Boot data |
+| 19 | `uni_db.bin` | PES chunk directory | 5 | Uniform bundles |
+| 22 | `players_db.bin` | PES chunk directory | 7 | Players, rosters, shirt numbers and Master League economy defaults |
+| 23 | `empty_db_file.bin` | PES chunk directory | 3 | Empty tables |
+| 24 | `formation.bin` | PES chunk directory | 3 | Compact formation defaults |
+| 25 | [`pd_data_license.bin`](#pd_data_licensebin) | Raw `WEPLDATA` table | - | Player name, strip-name and commentary variants |
 
 The option file stores editable database state, settings, graphics and additional save data. It is not a concatenation of these resources. Some tables share their serialized layout with option-file regions; others are expanded or constructed during initialization.
 
@@ -47,7 +48,7 @@ Each chunk starts with a 32-byte header.
 | 0x10 | u32[4] | Scrambling/checksum parameters |
 | 0x20 | byte[] | Payload |
 
-The database resources described here use an uncompressed directory and independently compressed file children. Their scrambling parameters are zero. Chunk scrambling is separate from option-file encryption.
+The six chunk-directory resources listed above use an uncompressed directory and independently compressed file children. Their scrambling parameters are zero. Chunk scrambling is separate from option-file encryption.
 
 ### Directory payload
 
@@ -119,7 +120,7 @@ The ten nonzero entries resolve as follows. Names and memberships come from the 
 | 8 | 2929 | Belaid | France | AM | Inter |
 | 9 | 2739 | Schulz | Germany | WB | Weser |
 
-Pinilla has no stored player name in child 0. Its name is resolved from the license-name resource at `0_text.afs`, index 25, whose two name variants are Pinilla and Pirida. The other nine names are stored directly in their player records. Legus is a WE United roster entry; Solqueras is a Classic Brazil roster entry. This mixed membership does not establish a purpose for the list.
+Pinilla has no stored player name in child 0. Its name is resolved from [`pd_data_license.bin`](#pd_data_licensebin) at `0_text.afs`, index 25, whose two name variants are Pinilla and Pirida. The other nine names are stored directly in their player records. Legus is a WE United roster entry; Solqueras is a Classic Brazil roster entry. This mixed membership does not establish a purpose for the list.
 
 The remaining 22 words are zero. All ten nonzero values select valid records in child 0. This supports a player-ID interpretation, but the list's purpose and whether the zeros are unused slots or trailing padding remain unresolved.
 
@@ -173,17 +174,7 @@ Record size: **124 bytes**. Child 0 has 4,896 records. The same layout is used b
 
 A blank stored name or name-on-strip does **not** imply an unused player. The game can obtain names and commentary IDs from its separate license-data table. The CSV preserves the stored string and does not substitute a name from another table.
 
-The license-name resource is `0_text.afs`, index 25 (`0x10019`), and is loaded directly as raw data. Its header is the eight-byte signature `WEPLDATA`, a little-endian u16 entry count at +8 and an unresolved u16 at +10 (zero in the supplied resource). The u16 player-ID list begins at +12. The 128-byte entries begin at `12 + 2 * count`. The supplied file has 207 entries and is 26,922 bytes.
-
-The license table contains two 46-byte name slots, two 16-byte strip-name slots and two u16 commentary IDs per 128-byte entry. Its ID list selects the entry. Getter context and the byte at +51 select the slot:
-
-| Getter context | Selector at +51 equals 1 | Other selector values |
-| ---: | --- | --- |
-| 0 | Second slot | First slot |
-| 3 | First slot | Second slot |
-| Other nonzero contexts | Second slot | Second slot |
-
-The precise meaning of selector codes 0 and 2 beyond this shared branch behavior is unresolved. The main name getter also treats an empty first UTF-16 code unit as a request to use the license-data fallback. Commentary ID `0xFFFF` similarly requests fallback; the fallback may finally choose a language-specific default.
+The separate [`pd_data_license.bin`](#pd_data_licensebin) resource supplies two variants of each licensed player's name, name on strip and commentary ID. The player record's selector at byte 51 and the getter context determine which variant is used; the resource layout and selection rules are described in its section below.
 
 Packed values can span several bytes. In the tables below, **Byte offset** is relative to the start of the 124-byte record, **First bit** is the starting bit within that byte, and **Bit count** is the number of consecutive bits occupied by the value. Bit 0 is the least significant bit. A value continues into the next byte after bit 7.
 
@@ -432,6 +423,59 @@ The remaining **44 bits have an unresolved exact meaning**. The complete table r
 | 113 | 6 | 13 | Preserved by the 36-byte appearance copy in runtime construction `0x4DD240`. No semantic reader/setter identified. | 3,087 in record 0; 0 in all other 4,895 records |
 
 These findings are a bounded static-code audit, not proof that an unidentified operation never exists: indirect or computed accesses can obscure a field. The complete layout splits otherwise-unassigned ranges at byte boundaries; adjacent Unknown rows do not necessarily represent separate logical fields. Each CSV value is normalized to start at bit 0, like the other packed codes. Byte 90, bit 0, remains explicitly included.
+
+## `pd_data_license.bin`
+
+AFS index: **25** in `0_text.afs`; resource ID: **`0x10019`**. This resource supplies player name, name-on-strip and commentary-ID variants. It is loaded directly as raw data, without the PES chunk header or compressed child tables.
+
+### File layout
+
+All offsets in this table are relative to the start of the file. `count` is the entry count stored at byte 8.
+
+| Byte offset | Size | Type | Meaning |
+| ---: | ---: | --- | --- |
+| 0 | 8 | ASCII | Signature: `WEPLDATA` |
+| 8 | 2 | u16 | Entry count |
+| 10 | 2 | u16 | Unknown; zero in the supplied file |
+| 12 | `2 * count` | u16[count] | Player-ID list |
+| `12 + 2 * count` | `128 * count` | 128-byte entries | Name and commentary variants, in the same order as the ID list |
+
+For a player ID found at list index `i`, its entry begins at:
+
+`entry_offset = 12 + 2 * count + 128 * i`
+
+The player ID is stored in the separate ID list, rather than inside the 128-byte entry. The supplied file has **207 entries**, with the entry array beginning at byte **426**, and a total size of **26,922 bytes**: `12 + 2 * 207 + 128 * 207`.
+
+### Name and commentary entry
+
+Entry size: **128 bytes**. Offsets below are relative to the start of the entry.
+
+| Byte offset | Size | Type | Meaning |
+| ---: | ---: | --- | --- |
+| 0 | 46 | UTF-16LE string slot | First player-name variant |
+| 46 | 46 | UTF-16LE string slot | Second player-name variant |
+| 92 | 16 | Byte string slot | First name-on-strip variant |
+| 108 | 16 | Byte string slot | Second name-on-strip variant |
+| 124 | 2 | u16 | First commentary-name ID |
+| 126 | 2 | u16 | Second commentary-name ID |
+
+The first and second variants are also described as primary and alternate. These labels identify their stored order; they do not establish which variant is displayed in every game context.
+
+For example, player ID **1022** is at ID-list index **191**. Its name variants are **Pinilla** and **Pirida**, and its strip-name variants are `P I N I L L A` and `P I R I D A`. Its name strings in `players_db.bin` child 0 are blank, so the separate resource is necessary to resolve the name.
+
+### Variant selection and fallback
+
+The selector is byte **51 of the 124-byte player record**, not an offset in this resource. Getter context and the selector choose between the first and second slots:
+
+| Getter context | Selector at +51 equals 1 | Other selector values |
+| ---: | --- | --- |
+| 0 | Second slot | First slot |
+| 3 | First slot | Second slot |
+| Other nonzero contexts | Second slot | Second slot |
+
+The precise meaning of selector codes 0 and 2 beyond this shared branch behavior is unresolved. The main player-name getter also treats an empty first UTF-16 code unit in the player record as a request to use the license-data fallback. Commentary ID `0xFFFF` similarly requests fallback; the fallback may finally choose a language-specific default.
+
+The resource is loaded by `0x4DBC00`, with callback `0x4DBB90`. Name, strip-name and commentary accessors at `0x4DB970`, `0x4DBA20` and `0x4DBAD0` select the variants. This lookup does not replace the strings stored in player-record CSV exports.
 
 ## `boots.bin`
 
